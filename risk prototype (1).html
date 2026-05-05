@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Risk – Portfolio Overview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    /* Moody's Supplier Risk Reporting – style guide */
+    :root {
+      --bg: #ffffff;
+      --bg-subtle: #F8F9FA;
+      --border: #CED4DA;
+      --border-light: #e9ecef;
+      --primary: #003A70;
+      --primary-secondary: #005B96;
+      --header-bg: #003A70;
+      --header-text: #ffffff;
+      --text: #343A40;
+      --text-secondary: #495057;
+      --risk-critical: #A94442;
+      --risk-high: #D9534F;
+      --risk-medium: #F0AD4E;
+      --risk-low: #38a169;
+      --trend-positive: #276749;
+      --trend-negative: #D9534F;
+      --outcome-approved: #276749;
+      --outcome-inprogress: #005B96;
+      --outcome-cancelled: #718096;
+      --outcome-rejected: #D9534F;
+      --n10: #F8F9FA;
+      --grid-lines: #CED4DA;
+      --topbar-height: 56px;
+      --radius-sm: 6px;
+      --radius-md: 6px;
+      --radius-lg: 6px;
+      --shadow-sm: 0 1px 3px rgba(0,0,0,0.05);
+      --text-muted: #6c757d;
+      --font-sans: 'Open Sans', 'Helvetica Neue', Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* Top bar – dark blue */
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: var(--topbar-height);
+      background: var(--header-bg);
+      color: var(--header-text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      z-index: 300;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 32px; }
+    .topbar-logo {
+      font-weight: 700;
+      font-size: 20px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #ffffff;
+      font-family: var(--font-sans);
+    }
+    .topbar-nav { display: flex; gap: 24px; }
+    .topbar-nav a { color: var(--header-text); text-decoration: none; font-size: 14px; opacity: 0.95; }
+    .topbar-nav a:hover { opacity: 1; }
+    .topbar-search {
+      display: flex; align-items: center; gap: 0;
+      background: rgba(255,255,255,0.12);
+      border-radius: 4px;
+      padding: 0 12px;
+      min-width: 280px;
+    }
+    .topbar-search select {
+      background: none; border: none; color: var(--header-text);
+      font-size: 13px; padding: 8px 8px 8px 0; cursor: pointer;
+      font-family: inherit;
+    }
+    .topbar-search select option { background: var(--bg); color: var(--text); }
+    .topbar-search input {
+      background: none; border: none; color: var(--header-text);
+      padding: 8px 12px; font-size: 13px; flex: 1;
+      font-family: inherit;
+    }
+    .topbar-search input::placeholder { color: rgba(255,255,255,0.7); }
+    .topbar-right { display: flex; align-items: center; gap: 20px; color: var(--header-text); font-size: 13px; }
+    .topbar-right a, .topbar-right span { color: var(--header-text); text-decoration: none; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; opacity: 0.95; }
+    .topbar-right a:hover, .topbar-right span:hover { opacity: 1; }
+    .topbar-icon { width: 20px; height: 20px; opacity: 0.9; }
+
+    .app-main {
+      margin-top: var(--topbar-height);
+      min-height: calc(100vh - var(--topbar-height));
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+    .dashboard-header {
+      padding: 24px 32px 16px;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+    .dashboard-header h1 { font-size: 18px; font-weight: 700; margin: 0; color: var(--primary); }
+    .dashboard-date-range {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+    .dashboard-date-range span { margin: 0 4px; }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--primary);
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 14px;
+    }
+    .back-link:hover { opacity: 0.9; }
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 14px 28px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .filter-group label {
+      font-weight: 500;
+      font-size: 12px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .last-updated {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    main {
+      flex: 1;
+      padding: 28px;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .widget {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+    .widget-title { font-size: 18px; font-weight: 700; margin: 0 0 16px; color: var(--primary); letter-spacing: -0.01em; }
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 16px;
+    }
+    .kpi-card {
+      padding: 18px 20px;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      text-align: center;
+      background: var(--bg-subtle);
+    }
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .kpi-value.critical { color: var(--risk-critical); }
+    .kpi-value.high { color: var(--risk-high); }
+    .kpi-value.primary { color: var(--primary); }
+    .kpi-label { font-size: 13px; color: var(--text-secondary); }
+    .kpi-sublabel { font-size: 12px; color: var(--text-muted); margin-top: 4px; line-height: 1.3; }
+    .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    @media (max-width: 900px) { .charts-row { grid-template-columns: 1fr; } }
+    .chart-container { position: relative; height: 280px; }
+.chart-click-hint { font-size: 12px; color: var(--text-secondary); margin-top: 8px; }
+.chart-click-hint a { color: var(--primary); }
+.widget-filters-inline { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 13px; color: var(--text-secondary); }
+.widget-filters-inline label { font-weight: 500; }
+.widget-select { padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; font-family: inherit; background: var(--bg); color: var(--text); }
+.widget-checkboxes { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.widget-checkboxes .filter-dropdown-option { margin: 0; padding: 0; }
+.kpi-trend { font-size: 14px; font-weight: 600; margin-top: 2px; }
+.kpi-trend.down { color: var(--trend-positive); }
+.kpi-trend.up { color: var(--trend-negative); }
+    table.report-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    table.report-table th,
+    table.report-table td {
+      border: 1px solid var(--border-light);
+      padding: 10px 14px;
+      text-align: left;
+    }
+    table.report-table th { background: var(--n10); font-weight: 600; color: var(--text-secondary); font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+    table.report-table td.numeric { text-align: right; }
+    table.report-table a.view-link {
+      font-size: 12px;
+      color: var(--primary);
+      text-decoration: none;
+    }
+    table.report-table a.view-link:hover { text-decoration: underline; }
+    .risk-driver-list { list-style: none; padding: 0; margin: 0; }
+    .risk-driver-list li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .risk-driver-list li:last-child { border-bottom: none; }
+    .risk-driver-bar {
+      height: 8px;
+      border-radius: 4px;
+      min-width: 4px;
+      margin-left: 12px;
+    }
+    .pill, .risk-badge, .outcome-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+    .risk-badge.critical { background: #f8d7da; color: #A94442; }
+    .risk-badge.high { background: #f5c6cb; color: #D9534F; }
+    .risk-badge.medium { background: #fff3cd; color: #856404; }
+    .risk-badge.low { background: #c6f6d5; color: #22543d; }
+    .outcome-badge.approved { background: #c6f6d5; color: #276749; }
+    .outcome-badge.inprogress { background: #bee3f8; color: #2b6cb0; }
+    .outcome-badge.cancelled { background: #e2e8f0; color: #4a5568; }
+    .outcome-badge.rejected { background: #fed7d7; color: #c53030; }
+    .country-cell { display: inline-flex; align-items: center; gap: 6px; }
+    .country-flag { width: 20px; height: 14px; background: #e2e8f0; border-radius: 2px; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; }
+
+
+    /* Custom filter dropdowns with checkboxes */
+    .filter-dropdown {
+      position: relative;
+      display: inline-block;
+    }
+    .filter-dropdown-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 160px;
+      padding: 9px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      color: var(--text);
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .filter-dropdown-trigger:hover {
+      border-color: var(--text-muted);
+    }
+    .filter-dropdown.open .filter-dropdown-trigger {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary-light);
+      outline: none;
+    }
+    .filter-dropdown-trigger .chevron {
+      flex-shrink: 0;
+      width: 16px;
+      height: 16px;
+      opacity: 0.6;
+      transition: transform 0.2s;
+    }
+    .filter-dropdown.open .filter-dropdown-trigger .chevron {
+      transform: rotate(180deg);
+    }
+    .filter-dropdown-trigger .count {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--n10);
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-left: 4px;
+    }
+    .filter-dropdown-panel {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      min-width: 220px;
+      max-height: 320px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      z-index: 300;
+      overflow: hidden;
+    }
+    .filter-dropdown.open .filter-dropdown-panel {
+      display: block;
+    }
+    .filter-dropdown-actions {
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-light);
+      background: var(--n10);
+    }
+    .filter-dropdown-actions button {
+      flex: 1;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      border: none;
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .filter-dropdown-actions button:hover {
+      background: var(--border-light);
+      color: var(--text);
+    }
+    .filter-dropdown-options {
+      max-height: 260px;
+      overflow-y: auto;
+      padding: 6px 0;
+    }
+    .filter-dropdown-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      cursor: pointer;
+      font-size: 14px;
+      color: var(--text);
+      transition: background 0.1s;
+    }
+    .filter-dropdown-option:hover {
+      background: var(--n10);
+    }
+    .filter-dropdown-option input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .filter-dropdown-option input[type="radio"] {
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .filter-dropdown-option label {
+      flex: 1;
+      cursor: pointer;
+      font-weight: 400;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .filter-dropdown-single .filter-dropdown-actions { display: none; }
+    .filter-dropdown-single .filter-dropdown-option { padding: 10px 14px; }
+
+    /* Widget footer (last updated) and per-widget help */
+    .widget-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-light);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .widget-help-toggle {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--primary);
+      padding: 0;
+      font-family: inherit;
+    }
+    .widget-help-toggle:hover { text-decoration: underline; }
+    .widget-help-content {
+      margin-top: 8px;
+      padding: 12px;
+      background: var(--n10);
+      border-radius: 4px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+    .widget-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: end;
+      margin-bottom: 12px;
+    }
+    .widget-control {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 160px;
+    }
+    .widget-control label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+    .widget-control input[type="range"] { width: 100%; }
+    .hint-text {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+    .event-list {
+      margin: 12px 0 0;
+      padding: 0;
+      list-style: none;
+      display: grid;
+      gap: 8px;
+    }
+    .event-list button {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--border-light);
+      background: var(--bg);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      font-family: inherit;
+      cursor: pointer;
+      color: var(--text);
+      font-size: 13px;
+    }
+    .event-list button:hover { border-color: var(--primary); }
+    .snapshot-card {
+      border: 1px solid var(--border-light);
+      background: var(--bg);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-top: 12px;
+    }
+    .snapshot-card h3 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      color: var(--primary);
+    }
+    .entity-factor-detail {
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .btn-primary {
+      border: 1px solid var(--primary);
+      background: var(--primary);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--primary-secondary); }
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .btn-secondary:hover { border-color: var(--text-secondary); }
+    .export-status {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+    .entity-search {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13px;
+    }
+    .filter-inline-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding-top: 20px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <!-- Top bar – Moody's -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <span class="topbar-logo">MOODY'S</span>
+      <nav class="topbar-nav">
+        <a href="#views">Views</a>
+        <a href="#reporting">Reporting</a>
+        <a href="#configuration">Configuration</a>
+      </nav>
+    </div>
+    <div class="topbar-search">
+      <select><option>All</option></select>
+      <input type="text" placeholder="Search for an entity..." />
+    </div>
+    <div class="topbar-right">
+      <span title="Upload"><svg class="topbar-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M9 16h6v-6h4l-7-7-7 7h4v6zm-4 2h14v2H5v-2z"/></svg></span>
+      <span>Moody's GenAI <svg class="topbar-icon" viewBox="0 0 24 24" fill="currentColor" width="14" height="14"><path d="M8 5v14l11-7z"/></svg></span>
+      <span>🌐 EN</span>
+      <span title="Help">?</span>
+      <span title="Profile"><svg class="topbar-icon" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></span>
+    </div>
+  </header>
+
+  <div class="app-main">
+    <header class="dashboard-header">
+      <h1 id="page-title">Risk - Portfolio Overview</h1>
+    </header>
+
+    <div class="filter-bar" id="filter-bar">
+      <div class="filter-group">
+        <label>Risk assessment</label>
+        <div class="filter-dropdown filter-dropdown-single" id="dropdown-risk-assessment">
+          <button type="button" class="filter-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <span class="trigger-label">Supplier</span>
+            <svg class="chevron" viewBox="0 0 16 16" fill="currentColor"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="filter-dropdown-panel" role="listbox">
+            <div class="filter-dropdown-options">
+              <label class="filter-dropdown-option"><input type="radio" name="risk-assessment" value="supplier" checked> Supplier</label>
+              <label class="filter-dropdown-option"><input type="radio" name="risk-assessment" value="kyc"> KYC</label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="filter-group">
+        <label>Overall risk level</label>
+        <div class="filter-dropdown filter-dropdown-single" id="dropdown-risk">
+          <button type="button" class="filter-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <span class="trigger-label">All risk levels</span>
+            <svg class="chevron" viewBox="0 0 16 16" fill="currentColor"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="filter-dropdown-panel" role="listbox">
+            <div class="filter-dropdown-options">
+              <label class="filter-dropdown-option"><input type="radio" name="overall-risk" value=""> All risk levels</label>
+              <label class="filter-dropdown-option"><input type="radio" name="overall-risk" value="critical"> Very high / Severe</label>
+              <label class="filter-dropdown-option"><input type="radio" name="overall-risk" value="high"> High</label>
+              <label class="filter-dropdown-option"><input type="radio" name="overall-risk" value="medium"> Medium</label>
+              <label class="filter-dropdown-option"><input type="radio" name="overall-risk" value="low"> Low</label>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="filter-group">
+        <label>Timeframe</label>
+        <select class="widget-select" id="global-timeframe">
+          <option value="30d">Last 30 days</option>
+          <option value="90d">Last 90 days</option>
+          <option value="180d" selected>Last 6 months</option>
+          <option value="365d">Last 12 months</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>&nbsp;</label>
+        <label class="filter-inline-check"><input type="checkbox" id="overrides-only"> Overrides only</label>
+      </div>
+      <div class="filter-group">
+        <label>Tags</label>
+        <div class="filter-dropdown" id="dropdown-tags">
+          <button type="button" class="filter-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <span class="trigger-label">All</span>
+            <span class="count" id="tags-count" style="display:none;"></span>
+            <svg class="chevron" viewBox="0 0 16 16" fill="currentColor"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="filter-dropdown-panel" role="listbox">
+            <div class="filter-dropdown-actions">
+              <button type="button" data-action="select-all">Select all</button>
+              <button type="button" data-action="clear">Clear</button>
+            </div>
+            <div class="filter-dropdown-options" id="options-tags"></div>
+          </div>
+        </div>
+      </div>
+      <div class="filter-group">
+        <label>Country</label>
+        <div class="filter-dropdown" id="dropdown-country">
+          <button type="button" class="filter-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <span class="trigger-label">All countries</span>
+            <span class="count" id="country-count" style="display:none;"></span>
+            <svg class="chevron" viewBox="0 0 16 16" fill="currentColor"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="filter-dropdown-panel" role="listbox">
+            <div class="filter-dropdown-actions">
+              <button type="button" data-action="select-all">Select all</button>
+              <button type="button" data-action="clear">Clear</button>
+            </div>
+            <div class="filter-dropdown-options" id="options-country"></div>
+          </div>
+        </div>
+      </div>
+      <div class="filter-group">
+        <label>Industry</label>
+        <div class="filter-dropdown" id="dropdown-industry">
+          <button type="button" class="filter-dropdown-trigger" aria-haspopup="listbox" aria-expanded="false">
+            <span class="trigger-label">All industries</span>
+            <span class="count" id="industry-count" style="display:none;"></span>
+            <svg class="chevron" viewBox="0 0 16 16" fill="currentColor"><path d="M4 6l4 4 4-4"/></svg>
+          </button>
+          <div class="filter-dropdown-panel" role="listbox">
+            <div class="filter-dropdown-actions">
+              <button type="button" data-action="select-all">Select all</button>
+              <button type="button" data-action="clear">Clear</button>
+            </div>
+            <div class="filter-dropdown-options" id="options-industry"></div>
+          </div>
+        </div>
+      </div>
+      <span class="last-updated" id="last-updated">Last updated: 9 Mar 2026, 00:00</span>
+    </div>
+
+    <main>
+      <div id="view-portfolio">
+          <section class="widget">
+            <h2 class="widget-title">Key metrics</h2>
+            <div class="kpi-row" id="kpi-row"></div>
+            <div class="widget-footer">
+              <span class="widget-updated">Last updated: 9 Mar 2026</span>
+              <button type="button" class="widget-help-toggle" data-widget="kpi" aria-expanded="false">What is this?</button>
+            </div>
+            <div class="widget-help-content" id="help-kpi" hidden>Key counts for your supplier portfolio: suppliers at very high/severe or high risk, plus total supplier count. Use filters above to narrow by country, industry, or risk level.</div>
+          </section>
+          <section class="widget">
+            <h2 class="widget-title">Portfolio risk level distribution</h2>
+            <div class="chart-container"><canvas id="chart-risk-dist"></canvas></div>
+            <p class="chart-click-hint">Click a segment to <a href="#/portfolio" id="link-risk-dist">view in portfolio</a> with that risk level applied.</p>
+            <div class="widget-footer">
+              <span class="widget-updated">Last updated: 9 Mar 2026</span>
+              <button type="button" class="widget-help-toggle" data-widget="risk-dist" aria-expanded="false">What is this?</button>
+            </div>
+            <div class="widget-help-content" id="help-risk-dist" hidden>Current risk distribution across all suppliers. Tooltips show counts and share of the portfolio. Filters apply to this chart.</div>
+          </section>
+          <div class="charts-row">
+            <section class="widget">
+              <h2 class="widget-title">Risk by country</h2>
+              <div class="chart-container"><canvas id="chart-country"></canvas></div>
+              <p class="chart-click-hint">Click a bar to <a href="#/portfolio" id="link-country">view in portfolio</a> filtered by country.</p>
+              <div class="widget-footer"><span class="widget-updated">Last updated: 9 Mar 2026</span></div>
+            </section>
+            <section class="widget">
+              <h2 class="widget-title">Risk by industry</h2>
+              <div class="chart-container"><canvas id="chart-industry"></canvas></div>
+              <p class="chart-click-hint">Click a bar to <a href="#/portfolio" id="link-industry">view in portfolio</a> filtered by industry.</p>
+              <div class="widget-footer"><span class="widget-updated">Last updated: 9 Mar 2026</span></div>
+            </section>
+          </div>
+          <section class="widget">
+            <h2 class="widget-title">Country x risk level distribution</h2>
+            <div id="table-2d-wrap"></div>
+            <div class="widget-footer"><span class="widget-updated">Last updated: 9 Mar 2026</span></div>
+          </section>
+          <section class="widget">
+            <h2 class="widget-title">Risk driver breakdown</h2>
+            <p class="chart-click-hint">Entity counts by risk level per driver (respects dashboard filters).</p>
+            <div class="chart-container"><canvas id="chart-risk-drivers"></canvas></div>
+            <div class="widget-footer">
+              <span class="widget-updated">Last updated: 9 Mar 2026</span>
+              <button type="button" class="widget-help-toggle" data-widget="drivers" aria-expanded="false">What is this?</button>
+            </div>
+            <div class="widget-help-content" id="help-drivers" hidden>Breakdown by risk type (ESG, Cyber, Financial, Country). The most represented driver in your portfolio is highlighted. Use this to prioritize focus areas.</div>
+          </section>
+          <section class="widget">
+            <h2 class="widget-title">Entity risk score contribution visualisation</h2>
+            <div class="widget-toolbar">
+              <div class="widget-control">
+                <label>Entity</label>
+                <select class="widget-select" id="entity-breakdown-select"></select>
+              </div>
+              <div class="widget-control">
+                <label>Min % contribution <span id="min-impact-label">5%</span></label>
+                <input type="range" id="entity-min-impact" min="0" max="40" value="5">
+              </div>
+              <div class="widget-control">
+                <label>Min factor score <span id="min-factor-score-label">40</span></label>
+                <input type="range" id="entity-min-score" min="0" max="100" value="40">
+              </div>
+              <div class="widget-control">
+                <label>Min factor level</label>
+                <select class="widget-select" id="entity-min-level">
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="critical">Very high / Severe</option>
+                </select>
+              </div>
+            </div>
+            <div class="chart-container"><canvas id="chart-entity-breakdown"></canvas></div>
+            <div class="entity-factor-detail" id="entity-factor-detail">Hover or click a bar to see factor raw values and contribution detail.</div>
+          </section>
+          <div class="charts-row">
+            <section class="widget">
+              <h2 class="widget-title">Risk factor score visualisation over time</h2>
+              <div class="widget-toolbar">
+                <div class="widget-control">
+                  <label>Risk factor</label>
+                  <select class="widget-select" id="historical-factor">
+                    <option value="Cyber">Cyber</option>
+                    <option value="Country">Country</option>
+                    <option value="Operational">Operational</option>
+                    <option value="Climate">Climate</option>
+                    <option value="Sustainability">Sustainability</option>
+                  </select>
+                </div>
+                <div class="widget-control">
+                  <label>View mode</label>
+                  <select class="widget-select" id="historical-mode">
+                    <option value="average">Average selected entities</option>
+                    <option value="individual">One line per entity</option>
+                  </select>
+                </div>
+                <div class="widget-control" style="min-width: 230px;">
+                  <label>Filter entities (manual)</label>
+                  <input class="entity-search" id="historical-entity-search" placeholder="Search entity name...">
+                </div>
+                <div class="widget-control">
+                  <label>Entities</label>
+                  <select class="widget-select" id="historical-entities" multiple size="4" style="min-width: 220px;"></select>
+                </div>
+              </div>
+              <div class="chart-container"><canvas id="chart-risk-factor-trend"></canvas></div>
+            </section>
+            <section class="widget">
+              <h2 class="widget-title">Portfolio historical risk score visualisation</h2>
+              <p class="chart-click-hint">Shows average risk score and high-risk entity count over time; threshold crossings are highlighted.</p>
+              <div class="chart-container"><canvas id="chart-portfolio-history"></canvas></div>
+              <ul class="event-list" id="portfolio-event-log"></ul>
+              <div class="hint-text" id="portfolio-event-detail">Click a timeline event to inspect details.</div>
+            </section>
+          </div>
+          <section class="widget">
+            <h2 class="widget-title">Entity historical risk profile</h2>
+            <div class="widget-toolbar">
+              <div class="widget-control">
+                <label>Entity</label>
+                <select class="widget-select" id="entity-history-select"></select>
+              </div>
+            </div>
+            <div class="chart-container"><canvas id="chart-entity-history"></canvas></div>
+            <div class="entity-factor-detail" id="entity-history-detail">Click a point to view score composition and screening annotations for that timestamp.</div>
+          </section>
+          <section class="widget">
+            <h2 class="widget-title">Point-in-time snapshot</h2>
+            <div class="widget-toolbar">
+              <div class="widget-control">
+                <label>Snapshot date</label>
+                <input class="widget-select" id="snapshot-date" type="date">
+              </div>
+              <button type="button" class="btn-primary" id="snapshot-generate">Generate snapshot</button>
+              <button type="button" class="btn-secondary" id="snapshot-export">Export snapshot (.csv)</button>
+            </div>
+            <div class="snapshot-card" id="snapshot-output">
+              <h3>Snapshot not generated yet</h3>
+              <div class="hint-text">Select a date to retrieve the portfolio state as-of that day for audit/regulator evidence.</div>
+            </div>
+          </section>
+          <section class="widget">
+            <h2 class="widget-title">Export functionality</h2>
+            <p class="chart-click-hint">Export any table, graph, or dataset with datapoints, labels, filters, and timeframes. Save templates and schedule recurring exports.</p>
+            <div class="widget-toolbar">
+              <div class="widget-control">
+                <label>Export target</label>
+                <select class="widget-select" id="export-target">
+                  <option value="riskDistribution">Portfolio risk level distribution chart</option>
+                  <option value="countryRiskTable">Country x risk table</option>
+                  <option value="riskFactorTrend">Risk factor trend chart</option>
+                  <option value="portfolioHistory">Portfolio history chart</option>
+                  <option value="entityHistory">Entity historical profile chart</option>
+                  <option value="snapshot">Point-in-time snapshot</option>
+                </select>
+              </div>
+              <div class="widget-control">
+                <label>Format</label>
+                <select class="widget-select" id="export-format">
+                  <option value="csv">CSV</option>
+                  <option value="pdf">PDF</option>
+                </select>
+              </div>
+              <div class="widget-control">
+                <label>Template name</label>
+                <input class="widget-select" id="template-name" placeholder="e.g. Monthly regulators export">
+              </div>
+              <div class="widget-control">
+                <label>Schedule interval</label>
+                <select class="widget-select" id="export-schedule">
+                  <option value="none">No schedule</option>
+                  <option value="30d">Every 30 days</option>
+                  <option value="90d">Every 90 days</option>
+                  <option value="180d">Every 6 months</option>
+                </select>
+              </div>
+              <div class="widget-control">
+                <label>Saved templates</label>
+                <select class="widget-select" id="saved-templates"></select>
+              </div>
+              <button type="button" class="btn-secondary" id="save-template">Save template</button>
+              <button type="button" class="btn-primary" id="run-export">Run export</button>
+            </div>
+            <div class="export-status" id="export-status">No export generated yet.</div>
+          </section>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    (function() {
+      const RISK_LEVELS = ['critical', 'high', 'medium', 'low'];
+      const RISK_LABELS = { critical: 'Very high / Severe', high: 'High', medium: 'Medium', low: 'Low' };
+      const RISK_COLORS = { critical: '#A94442', high: '#D9534F', medium: '#F0AD4E', low: '#38a169' };
+      const LEVEL_ORDER = { low: 1, medium: 2, high: 3, critical: 4 };
+      const CHART_DEFAULTS = {
+        gridColor: '#CED4DA',
+        fontFamily: '"Open Sans", "Helvetica Neue", Arial, sans-serif',
+        axisLabelColor: '#343A40'
+      };
+      const RISK_THRESHOLD_BANDS = [
+        { min: 0, max: 50, label: 'Low', color: 'rgba(56, 161, 105, 0.08)' },
+        { min: 50, max: 75, label: 'Medium', color: 'rgba(240, 173, 78, 0.10)' },
+        { min: 75, max: 90, label: 'High', color: 'rgba(217, 83, 79, 0.08)' },
+        { min: 90, max: 100, label: 'Very high / Severe', color: 'rgba(169, 68, 66, 0.08)' }
+      ];
+      const TIMELINE = [
+        { label: 'Oct 2025', date: '2025-10-01' },
+        { label: 'Nov 2025', date: '2025-11-01' },
+        { label: 'Dec 2025', date: '2025-12-01' },
+        { label: 'Jan 2026', date: '2026-01-01' },
+        { label: 'Feb 2026', date: '2026-02-01' },
+        { label: 'Mar 2026', date: '2026-03-01' }
+      ];
+
+      const RAW_ENTITIES = [
+        {
+          id: 'ENT-001',
+          name: 'Apex Components GmbH',
+          country: 'Germany',
+          code: 'DE',
+          industry: 'Manufacturing',
+          clientType: 'Direct',
+          tags: ['Tier 1', 'Strategic'],
+          override: true,
+          scoreSeries: [64, 68, 74, 79, 83, 81],
+          weights: { Cyber: 0.29, Country: 0.19, Operational: 0.25, Climate: 0.12, Sustainability: 0.15 },
+          offsets: { Cyber: [2, 2, 3, 4, 5, 4], Country: [0, 0, 1, 1, 1, 1], Operational: [1, 1, 2, 2, 2, 2], Climate: [0, 0, 0, 1, 1, 1], Sustainability: [0, 1, 1, 1, 2, 2] },
+          screeningHits: [3, 4]
+        },
+        {
+          id: 'ENT-002',
+          name: 'Nordic Trade Partners AB',
+          country: 'France',
+          code: 'FR',
+          industry: 'Retail',
+          clientType: 'End Client',
+          tags: ['Tier 2'],
+          override: false,
+          scoreSeries: [42, 45, 48, 52, 55, 58],
+          weights: { Cyber: 0.2, Country: 0.22, Operational: 0.27, Climate: 0.17, Sustainability: 0.14 },
+          offsets: { Cyber: [0, 0, 1, 2, 2, 2], Country: [1, 1, 1, 1, 2, 2], Operational: [1, 1, 1, 2, 2, 2], Climate: [0, 0, 0, 1, 1, 1], Sustainability: [0, 0, 0, 1, 1, 1] },
+          screeningHits: [4]
+        },
+        {
+          id: 'ENT-003',
+          name: 'Britannia Logistics Ltd',
+          country: 'United Kingdom',
+          code: 'GB',
+          industry: 'Technology',
+          clientType: 'Direct',
+          tags: ['Tier 1', 'Product A'],
+          override: true,
+          scoreSeries: [72, 76, 80, 84, 89, 92],
+          weights: { Cyber: 0.31, Country: 0.14, Operational: 0.24, Climate: 0.1, Sustainability: 0.21 },
+          offsets: { Cyber: [3, 3, 4, 5, 6, 7], Country: [0, 0, 1, 1, 1, 2], Operational: [1, 2, 2, 2, 3, 3], Climate: [0, 0, 1, 1, 1, 1], Sustainability: [1, 1, 2, 2, 2, 3] },
+          screeningHits: [2, 5]
+        },
+        {
+          id: 'ENT-004',
+          name: 'Roma Clinical Supplies SRL',
+          country: 'Italy',
+          code: 'IT',
+          industry: 'Healthcare',
+          clientType: 'End Client',
+          tags: ['Tier 2', 'Strategic'],
+          override: false,
+          scoreSeries: [38, 41, 44, 47, 50, 49],
+          weights: { Cyber: 0.17, Country: 0.25, Operational: 0.26, Climate: 0.17, Sustainability: 0.15 },
+          offsets: { Cyber: [0, 0, 1, 1, 1, 1], Country: [1, 1, 1, 1, 2, 2], Operational: [1, 1, 1, 1, 2, 2], Climate: [0, 0, 0, 1, 1, 1], Sustainability: [0, 0, 0, 1, 1, 1] },
+          screeningHits: [4]
+        },
+        {
+          id: 'ENT-005',
+          name: 'Iberia Data Services SA',
+          country: 'Spain',
+          code: 'ES',
+          industry: 'Financial services',
+          clientType: 'Direct',
+          tags: ['Strategic', 'Product A'],
+          override: true,
+          scoreSeries: [58, 60, 63, 67, 71, 74],
+          weights: { Cyber: 0.27, Country: 0.21, Operational: 0.2, Climate: 0.12, Sustainability: 0.2 },
+          offsets: { Cyber: [1, 2, 2, 3, 3, 3], Country: [1, 1, 1, 2, 2, 2], Operational: [0, 1, 1, 1, 2, 2], Climate: [0, 0, 1, 1, 1, 1], Sustainability: [1, 1, 1, 2, 2, 2] },
+          screeningHits: [3]
+        },
+        {
+          id: 'ENT-006',
+          name: 'Hanseatic Microtech AG',
+          country: 'Germany',
+          code: 'DE',
+          industry: 'Technology',
+          clientType: 'End Client',
+          tags: ['Tier 1'],
+          override: false,
+          scoreSeries: [46, 49, 53, 57, 60, 62],
+          weights: { Cyber: 0.24, Country: 0.18, Operational: 0.28, Climate: 0.1, Sustainability: 0.2 },
+          offsets: { Cyber: [1, 1, 2, 2, 2, 2], Country: [0, 1, 1, 1, 1, 1], Operational: [1, 1, 2, 2, 2, 2], Climate: [0, 0, 0, 1, 1, 1], Sustainability: [1, 1, 1, 1, 2, 2] },
+          screeningHits: [2, 4]
+        }
+      ];
+
+      const thresholdBandsPlugin = {
+        id: 'thresholdBands',
+        beforeDraw: function(chart, _args, opts) {
+          if (!opts || !opts.enabled) return;
+          const y = chart.scales[opts.scaleId || 'y'];
+          const area = chart.chartArea;
+          if (!y || !area) return;
+          const ctx = chart.ctx;
+          const bands = opts.bands || RISK_THRESHOLD_BANDS;
+          const showLabels = opts.showLabels !== false;
+          ctx.save();
+          bands.forEach(function(band) {
+            const topValue = Math.min(band.max, y.max);
+            const bottomValue = Math.max(band.min, y.min);
+            if (topValue <= bottomValue) return;
+            const yTop = y.getPixelForValue(topValue);
+            const yBottom = y.getPixelForValue(bottomValue);
+            ctx.fillStyle = band.color;
+            ctx.fillRect(area.left, yTop, area.right - area.left, yBottom - yTop);
+            if (showLabels) {
+              const rangeText = band.min === 90 ? '90+' : (band.min + '-' + band.max);
+              ctx.fillStyle = '#495057';
+              ctx.font = '11px "Open Sans", Arial, sans-serif';
+              ctx.fillText(band.label + ' (' + rangeText + ')', area.left + 8, yTop + 12);
+            }
+          });
+          ctx.restore();
+        }
+      };
+
+      function scoreToRiskLevel(score) {
+        if (score >= 90) return 'critical';
+        if (score >= 75) return 'high';
+        if (score >= 50) return 'medium';
+        return 'low';
+      }
+
+      function factorScoreToLevel(score) {
+        if (score >= 70) return 'critical';
+        if (score >= 55) return 'high';
+        if (score >= 35) return 'medium';
+        return 'low';
+      }
+
+      function enrichEntity(entity) {
+        const history = TIMELINE.map((point, idx) => {
+          const score = entity.scoreSeries[idx];
+          const factors = {};
+          Object.keys(entity.weights).forEach((factorKey) => {
+            const weighted = Math.round(score * entity.weights[factorKey]);
+            factors[factorKey] = weighted + (entity.offsets[factorKey][idx] || 0);
+          });
+          return {
+            label: point.label,
+            date: point.date,
+            score: score,
+            factors: factors,
+            screeningHit: entity.screeningHits.includes(idx)
+          };
+        });
+        const latest = history[history.length - 1];
+        const factorTotal = Object.values(latest.factors).reduce((sum, value) => sum + value, 0) || 1;
+        const currentFactors = Object.keys(latest.factors).map((factorName) => {
+          const score = latest.factors[factorName];
+          const impact = Math.round((score / factorTotal) * 100);
+          return {
+            name: factorName,
+            score: score,
+            impact: impact,
+            level: factorScoreToLevel(score),
+            rawValue: factorName + ' signal index ' + (score + 18)
+          };
+        });
+        return {
+          id: entity.id,
+          name: entity.name,
+          country: entity.country,
+          code: entity.code,
+          industry: entity.industry,
+          clientType: entity.clientType,
+          tags: entity.tags,
+          override: entity.override,
+          history: history,
+          currentScore: latest.score,
+          riskLevel: scoreToRiskLevel(latest.score),
+          currentFactors: currentFactors
+        };
+      }
+
+      const ENTITIES = RAW_ENTITIES.map(enrichEntity);
+      const FILTER_OPTIONS = {
+        country: Array.from(new Map(ENTITIES.map(e => [e.code, { value: e.code, label: e.country }])).values()),
+        industry: Array.from(new Map(ENTITIES.map(e => [e.industry, { value: e.industry, label: e.industry }])).values()),
+        tags: Array.from(new Set(ENTITIES.flatMap(e => e.tags))).map(tag => ({ value: tag, label: tag }))
+      };
+
+      let state = {
+        country: [],
+        industry: [],
+        risk: '',
+        riskAssessment: 'supplier',
+        tags: [],
+        timeframe: '180d',
+        overridesOnly: false,
+        entityBreakdown: '',
+        factorMinImpact: 5,
+        factorMinScore: 40,
+        factorMinLevel: 'low',
+        historicalFactor: 'Cyber',
+        historicalMode: 'average',
+        historicalEntities: [],
+        entityHistory: ''
+      };
+      let charts = {};
+      let latestSnapshot = null;
+      let cachedData = null;
+
+      function destroyChart(key) {
+        if (charts[key]) {
+          charts[key].destroy();
+          charts[key] = null;
+        }
+      }
+
+      function getActiveTimeline() {
+        const map = { '30d': 2, '90d': 3, '180d': 6, '365d': 6 };
+        const count = map[state.timeframe] || 6;
+        return TIMELINE.slice(TIMELINE.length - count);
+      }
+
+      function getFilteredEntities() {
+        return ENTITIES.filter((entity) => {
+          if (state.country.length && !state.country.includes(entity.code)) return false;
+          if (state.industry.length && !state.industry.includes(entity.industry)) return false;
+          if (state.tags.length && !state.tags.some(tag => entity.tags.includes(tag))) return false;
+          if (state.risk && entity.riskLevel !== state.risk) return false;
+          if (state.overridesOnly && !entity.override) return false;
+          return true;
+        });
+      }
+
+      function getFilteredData() {
+        const entities = getFilteredEntities();
+        const byRisk = { critical: 0, high: 0, medium: 0, low: 0 };
+        const countryMap = {};
+        const industryMap = {};
+        const driverMap = {};
+
+        entities.forEach((entity) => {
+          byRisk[entity.riskLevel] += 1;
+          if (!countryMap[entity.code]) {
+            countryMap[entity.code] = { country: entity.country, code: entity.code, critical: 0, high: 0, medium: 0, low: 0 };
+          }
+          countryMap[entity.code][entity.riskLevel] += 1;
+          if (!industryMap[entity.industry]) {
+            industryMap[entity.industry] = { industry: entity.industry, critical: 0, high: 0, medium: 0, low: 0 };
+          }
+          industryMap[entity.industry][entity.riskLevel] += 1;
+
+          entity.currentFactors.forEach((factor) => {
+            if (!driverMap[factor.name]) {
+              driverMap[factor.name] = { name: factor.name, critical: 0, high: 0, medium: 0, low: 0 };
+            }
+            driverMap[factor.name][factor.level] += 1;
+          });
+        });
+
+        const byTags = FILTER_OPTIONS.tags.map((tag) => ({
+          tag: tag.value,
+          count: entities.filter(entity => entity.tags.includes(tag.value)).length
+        }));
+
+        return {
+          entities: entities,
+          byRisk: byRisk,
+          byCountry: Object.values(countryMap).sort((a, b) => a.country.localeCompare(b.country)),
+          byIndustry: Object.values(industryMap).sort((a, b) => a.industry.localeCompare(b.industry)),
+          byTags: byTags,
+          drivers: Object.values(driverMap).sort((a, b) => a.name.localeCompare(b.name))
+        };
+      }
+
+      function renderKPI(data) {
+        const t = data.byRisk;
+        const totalSuppliers = t.critical + t.high + t.medium + t.low;
+        const fullTotal = ENTITIES.length || 1;
+        const critical = t.critical;
+        const weekAgo = Math.max(0, critical - 1);
+        const monthAgo = Math.max(0, critical - 2);
+        const yearAgo = Math.max(0, critical - 3);
+        const weekDelta = critical - weekAgo;
+        const monthDelta = critical - monthAgo;
+        const yearDelta = critical - yearAgo;
+        const weekPct = weekAgo ? Math.round((weekDelta / weekAgo) * 100) : 0;
+        const monthPct = monthAgo ? Math.round((monthDelta / monthAgo) * 100) : 0;
+        const yearPct = yearAgo ? Math.round((yearDelta / yearAgo) * 100) : 0;
+        const pctPortfolio = Math.round((critical / fullTotal) * 100);
+        const el = document.getElementById('kpi-row');
+        if (!el) return;
+        const arrow = (delta) => delta > 0 ? '↑' : delta < 0 ? '↓' : '';
+        const trendCls = (delta) => delta < 0 ? 'down' : delta > 0 ? 'up' : '';
+        el.innerHTML = [
+          '<div class="kpi-card"><div class="kpi-value critical">' + critical + '</div><div class="kpi-label">Very high / Severe count</div><div class="kpi-sublabel">out of ' + totalSuppliers + '</div></div>',
+          '<div class="kpi-card"><div class="kpi-value">' + (weekDelta >= 0 ? '+' : '') + weekDelta + '</div><div class="kpi-label">vs last week</div><div class="kpi-trend ' + trendCls(weekDelta) + '">' + arrow(weekDelta) + ' ' + weekPct + '%</div></div>',
+          '<div class="kpi-card"><div class="kpi-value">' + (monthDelta >= 0 ? '+' : '') + monthDelta + '</div><div class="kpi-label">vs last month</div><div class="kpi-trend ' + trendCls(monthDelta) + '">' + arrow(monthDelta) + ' ' + monthPct + '%</div></div>',
+          '<div class="kpi-card"><div class="kpi-value">' + (yearDelta >= 0 ? '+' : '') + yearDelta + '</div><div class="kpi-label">vs last year</div><div class="kpi-trend ' + trendCls(yearDelta) + '">' + arrow(yearDelta) + ' ' + yearPct + '%</div></div>',
+          '<div class="kpi-card"><div class="kpi-value primary">' + pctPortfolio + '%</div><div class="kpi-label">% of portfolio</div></div>'
+        ].join('');
+      }
+
+      function renderSupplierGlobalCharts(data) {
+        const byRisk = data.byRisk;
+        const byCountry = data.byCountry;
+        const byIndustry = data.byIndustry;
+        const riskValues = RISK_LEVELS.map(level => byRisk[level] || 0);
+        const riskTotal = riskValues.reduce((sum, value) => sum + value, 0);
+
+        destroyChart('riskDist');
+        charts.riskDist = new Chart(document.getElementById('chart-risk-dist'), {
+          type: 'pie',
+          data: {
+            labels: RISK_LEVELS.map(level => RISK_LABELS[level]),
+            datasets: [{ data: riskValues, backgroundColor: RISK_LEVELS.map(level => RISK_COLORS[level]), borderColor: '#fff', borderWidth: 1 }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'top' },
+              tooltip: {
+                callbacks: {
+                  label: function(ctx) {
+                    const count = riskValues[ctx.dataIndex];
+                    const pct = riskTotal > 0 ? Math.round((count / riskTotal) * 100) : 0;
+                    return ctx.label + ': ' + count + ' (' + pct + '%)';
+                  }
+                }
+              }
+            }
+          }
+        });
+
+        destroyChart('country');
+        charts.country = new Chart(document.getElementById('chart-country'), {
+          type: 'bar',
+          data: {
+            labels: byCountry.map(row => row.country),
+            datasets: [
+              { label: 'Low', data: byCountry.map(row => row.low), backgroundColor: RISK_COLORS.low },
+              { label: 'Medium', data: byCountry.map(row => row.medium), backgroundColor: RISK_COLORS.medium },
+              { label: 'High', data: byCountry.map(row => row.high), backgroundColor: RISK_COLORS.high },
+              { label: 'Very high / Severe', data: byCountry.map(row => row.critical), backgroundColor: RISK_COLORS.critical }
+            ]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { stacked: true, grid: { color: CHART_DEFAULTS.gridColor }, ticks: { color: CHART_DEFAULTS.axisLabelColor } },
+              y: { stacked: true, grid: { color: CHART_DEFAULTS.gridColor }, ticks: { color: CHART_DEFAULTS.axisLabelColor } }
+            },
+            plugins: { legend: { position: 'top' } }
+          }
+        });
+
+        destroyChart('industry');
+        charts.industry = new Chart(document.getElementById('chart-industry'), {
+          type: 'bar',
+          data: {
+            labels: byIndustry.map(row => row.industry),
+            datasets: [
+              { label: 'Low', data: byIndustry.map(row => row.low), backgroundColor: RISK_COLORS.low },
+              { label: 'Medium', data: byIndustry.map(row => row.medium), backgroundColor: RISK_COLORS.medium },
+              { label: 'High', data: byIndustry.map(row => row.high), backgroundColor: RISK_COLORS.high },
+              { label: 'Very high / Severe', data: byIndustry.map(row => row.critical), backgroundColor: RISK_COLORS.critical }
+            ]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { stacked: true, grid: { color: CHART_DEFAULTS.gridColor }, ticks: { color: CHART_DEFAULTS.axisLabelColor } },
+              y: { stacked: true, grid: { color: CHART_DEFAULTS.gridColor }, ticks: { color: CHART_DEFAULTS.axisLabelColor } }
+            },
+            plugins: { legend: { position: 'top' } }
+          }
+        });
+      }
+
+      function render2DTable(data) {
+        const wrap = document.getElementById('table-2d-wrap');
+        if (!wrap) return;
+        let html = '<table class="report-table"><thead><tr><th>Country</th>';
+        RISK_LEVELS.forEach((level) => { html += '<th>' + RISK_LABELS[level] + '</th>'; });
+        html += '<th></th></tr></thead><tbody>';
+        data.byCountry.forEach((row) => {
+          html += '<tr><td>' + row.country + '</td>';
+          RISK_LEVELS.forEach((level) => { html += '<td class="numeric">' + (row[level] || 0) + '</td>'; });
+          html += '<td><a href="#/portfolio?country=' + row.code + '" class="view-link">View in portfolio</a></td></tr>';
+        });
+        html += '</tbody></table>';
+        wrap.innerHTML = html;
+      }
+
+      function renderRiskDrivers(data) {
+        destroyChart('riskDrivers');
+        charts.riskDrivers = new Chart(document.getElementById('chart-risk-drivers'), {
+          type: 'bar',
+          data: {
+            labels: data.drivers.map(driver => driver.name),
+            datasets: [
+              { label: 'Low', data: data.drivers.map(driver => driver.low), backgroundColor: RISK_COLORS.low, stack: 'stack0' },
+              { label: 'Medium', data: data.drivers.map(driver => driver.medium), backgroundColor: RISK_COLORS.medium, stack: 'stack0' },
+              { label: 'High', data: data.drivers.map(driver => driver.high), backgroundColor: RISK_COLORS.high, stack: 'stack0' },
+              { label: 'Very high / Severe', data: data.drivers.map(driver => driver.critical), backgroundColor: RISK_COLORS.critical, stack: 'stack0' }
+            ]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { stacked: true, grid: { color: CHART_DEFAULTS.gridColor }, ticks: { color: CHART_DEFAULTS.axisLabelColor } },
+              y: { stacked: true, grid: { color: CHART_DEFAULTS.gridColor }, ticks: { color: CHART_DEFAULTS.axisLabelColor } }
+            },
+            plugins: { legend: { position: 'top' } }
+          }
+        });
+      }
+
+      function populateEntitySelectors(entities) {
+        const names = entities.map(entity => entity.name);
+        const allNames = ENTITIES.map(entity => entity.name);
+        const fallback = names[0] || allNames[0] || '';
+        if (!state.entityBreakdown || !names.includes(state.entityBreakdown)) state.entityBreakdown = fallback;
+        if (!state.entityHistory || !names.includes(state.entityHistory)) state.entityHistory = fallback;
+        state.historicalEntities = state.historicalEntities.filter(name => names.includes(name));
+
+        const breakdownSelect = document.getElementById('entity-breakdown-select');
+        const historySelect = document.getElementById('entity-history-select');
+        const historicalEntitiesSelect = document.getElementById('historical-entities');
+        if (breakdownSelect) {
+          breakdownSelect.innerHTML = names.map(name => '<option value="' + name + '">' + name + '</option>').join('');
+          breakdownSelect.value = state.entityBreakdown;
+        }
+        if (historySelect) {
+          historySelect.innerHTML = names.map(name => '<option value="' + name + '">' + name + '</option>').join('');
+          historySelect.value = state.entityHistory;
+        }
+        if (historicalEntitiesSelect) {
+          historicalEntitiesSelect.innerHTML = names.map(name => '<option value="' + name + '">' + name + '</option>').join('');
+          Array.from(historicalEntitiesSelect.options).forEach((option) => {
+            option.selected = state.historicalEntities.includes(option.value);
+          });
+        }
+      }
+
+      function getSelectedEntity(name, entities) {
+        return entities.find(entity => entity.name === name) || null;
+      }
+
+      function renderEntityBreakdown(data) {
+        const detail = document.getElementById('entity-factor-detail');
+        const entity = getSelectedEntity(state.entityBreakdown, data.entities);
+        if (!entity) {
+          destroyChart('entityBreakdown');
+          if (detail) detail.textContent = 'No entity available for the current filters.';
+          return;
+        }
+        const filteredFactors = entity.currentFactors
+          .filter(factor => factor.impact >= state.factorMinImpact)
+          .filter(factor => factor.score >= state.factorMinScore)
+          .filter(factor => LEVEL_ORDER[factor.level] >= LEVEL_ORDER[state.factorMinLevel]);
+
+        destroyChart('entityBreakdown');
+        charts.entityBreakdown = new Chart(document.getElementById('chart-entity-breakdown'), {
+          type: 'bar',
+          data: {
+            labels: filteredFactors.map(factor => factor.name),
+            datasets: [{
+              label: '% contribution to risk score',
+              data: filteredFactors.map(factor => factor.impact),
+              backgroundColor: filteredFactors.map(factor => RISK_COLORS[factor.level])
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            onClick: function(_, elements) {
+              if (!elements.length) return;
+              const factor = filteredFactors[elements[0].index];
+              if (detail) {
+                detail.innerHTML = '<strong>' + factor.name + '</strong> contributes <strong>' + factor.impact + '%</strong> to the risk score.' +
+                  '<br>Risk factor score: ' + factor.score + ' (' + RISK_LABELS[factor.level] + ')' +
+                  '<br>Raw value: ' + factor.rawValue;
+              }
+            },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: function(ctx) {
+                    const factor = filteredFactors[ctx.dataIndex];
+                    return factor.name + ': ' + factor.impact + '% impact, score ' + factor.score + ', raw "' + factor.rawValue + '"';
+                  }
+                }
+              }
+            },
+            scales: {
+              x: { grid: { color: CHART_DEFAULTS.gridColor }, ticks: { color: CHART_DEFAULTS.axisLabelColor } },
+              y: { min: 0, max: 100, title: { display: true, text: 'Contribution %' }, grid: { color: CHART_DEFAULTS.gridColor }, ticks: { color: CHART_DEFAULTS.axisLabelColor } }
+            }
+          }
+        });
+        if (detail) detail.textContent = filteredFactors.length ? 'Hover or click a bar to inspect factor-level raw values.' : 'No factors meet the selected thresholds for this entity.';
+      }
+
+      function getTimelineSlice(history) {
+        const active = getActiveTimeline();
+        const activeDates = new Set(active.map(point => point.date));
+        return history.filter(point => activeDates.has(point.date));
+      }
+
+      function renderRiskFactorTrend(data) {
+        const selectedNames = state.historicalEntities.length ? state.historicalEntities : data.entities.map(entity => entity.name);
+        const selectedEntities = data.entities.filter(entity => selectedNames.includes(entity.name));
+        const activeTimeline = getActiveTimeline();
+        const labels = activeTimeline.map(point => point.label);
+        const timelineDates = activeTimeline.map(point => point.date);
+        const factor = state.historicalFactor;
+
+        destroyChart('riskFactorTrend');
+        if (!selectedEntities.length) return;
+
+        const datasets = [];
+        if (state.historicalMode === 'individual') {
+          selectedEntities.forEach((entity, idx) => {
+            const points = timelineDates.map((date) => {
+              const entry = entity.history.find(item => item.date === date);
+              return entry ? entry.factors[factor] : null;
+            });
+            datasets.push({
+              label: entity.name,
+              data: points,
+              borderColor: ['#005B96', '#38a169', '#F0AD4E', '#D9534F', '#6b46c1', '#2c7a7b'][idx % 6],
+              backgroundColor: 'transparent',
+              tension: 0.2
+            });
+          });
+        } else {
+          const averageSeries = timelineDates.map((date) => {
+            const values = selectedEntities.map((entity) => {
+              const entry = entity.history.find(item => item.date === date);
+              return entry ? entry.factors[factor] : null;
+            }).filter(value => typeof value === 'number');
+            return values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : null;
+          });
+          datasets.push({ label: 'Average ' + factor + ' score', data: averageSeries, borderColor: '#005B96', backgroundColor: 'transparent', tension: 0.2 });
+        }
+
+        charts.riskFactorTrend = new Chart(document.getElementById('chart-risk-factor-trend'), {
+          type: 'line',
+          plugins: [thresholdBandsPlugin],
+          data: { labels: labels, datasets: datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'top' },
+              thresholdBands: { enabled: true, scaleId: 'y', bands: RISK_THRESHOLD_BANDS }
+            },
+            scales: {
+              x: { grid: { color: CHART_DEFAULTS.gridColor }, ticks: { color: CHART_DEFAULTS.axisLabelColor } },
+              y: {
+                min: 0,
+                max: 100,
+                grid: { color: CHART_DEFAULTS.gridColor },
+                ticks: { color: CHART_DEFAULTS.axisLabelColor },
+                title: { display: true, text: 'Risk factor score (thresholds shown)' }
+              }
+            }
+          }
+        });
+      }
+
+      function getPortfolioHistorySeries(entities) {
+        const activeTimeline = getActiveTimeline();
+        return activeTimeline.map((point) => {
+          const scores = entities.map((entity) => {
+            const entry = entity.history.find(item => item.date === point.date);
+            return entry ? entry.score : null;
+          }).filter(score => typeof score === 'number');
+          const average = scores.length ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length) : 0;
+          const highCount = scores.filter(score => score >= 75).length;
+          return { label: point.label, date: point.date, average: average, highCount: highCount };
+        });
+      }
+
+      function getBucket(score) {
+        if (score >= 90) return 'Very high / Severe';
+        if (score >= 75) return 'High';
+        if (score >= 50) return 'Medium';
+        return 'Low';
+      }
+
+      function renderPortfolioHistory(data) {
+        const series = getPortfolioHistorySeries(data.entities);
+        destroyChart('portfolioHistory');
+        charts.portfolioHistory = new Chart(document.getElementById('chart-portfolio-history'), {
+          type: 'line',
+          plugins: [thresholdBandsPlugin],
+          data: {
+            labels: series.map(point => point.label),
+            datasets: [
+              { label: 'Average risk score', data: series.map(point => point.average), borderColor: '#005B96', yAxisID: 'y', tension: 0.2 },
+              { label: 'High-risk entities', data: series.map(point => point.highCount), borderColor: '#D9534F', yAxisID: 'y1', tension: 0.2 }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              thresholdBands: { enabled: true, scaleId: 'y', bands: RISK_THRESHOLD_BANDS }
+            },
+            scales: {
+              y: {
+                position: 'left',
+                min: 0,
+                max: 100,
+                grid: { color: CHART_DEFAULTS.gridColor },
+                ticks: { color: CHART_DEFAULTS.axisLabelColor },
+                title: { display: true, text: 'Average score (thresholds shown)' }
+              },
+              y1: { position: 'right', grid: { drawOnChartArea: false }, ticks: { color: CHART_DEFAULTS.axisLabelColor }, title: { display: true, text: 'Entity count' } }
+            }
+          }
+        });
+
+        const events = [];
+        for (let i = 1; i < series.length; i += 1) {
+          const prevBucket = getBucket(series[i - 1].average);
+          const currBucket = getBucket(series[i].average);
+          if (prevBucket !== currBucket) {
+            events.push({
+              idx: i,
+              label: series[i].label,
+              message: 'Average portfolio score moved from ' + prevBucket + ' to ' + currBucket + ' (' + series[i].average + ').'
+            });
+          }
+        }
+        if (!events.length && series.length) {
+          events.push({ idx: series.length - 1, label: series[series.length - 1].label, message: 'No threshold crossings in selected timeframe; latest average score is ' + series[series.length - 1].average + '.' });
+        }
+        const eventLog = document.getElementById('portfolio-event-log');
+        if (eventLog) {
+          eventLog.innerHTML = events.map(event => '<li><button type="button" data-event-idx="' + event.idx + '">' + event.label + ' - ' + event.message + '</button></li>').join('');
+          eventLog.querySelectorAll('button').forEach((button) => {
+            button.addEventListener('click', function() {
+              const idx = Number(this.getAttribute('data-event-idx'));
+              const point = series[idx];
+              document.getElementById('portfolio-event-detail').textContent = point.label + ': average score ' + point.average + ', high-risk entities ' + point.highCount + '.';
+            });
+          });
+        }
+      }
+
+      function renderEntityHistory(data) {
+        const detail = document.getElementById('entity-history-detail');
+        const entity = getSelectedEntity(state.entityHistory, data.entities);
+        if (!entity) {
+          destroyChart('entityHistory');
+          if (detail) detail.textContent = 'No entity available for historical timeline.';
+          return;
+        }
+        const timeline = getTimelineSlice(entity.history);
+        destroyChart('entityHistory');
+        charts.entityHistory = new Chart(document.getElementById('chart-entity-history'), {
+          type: 'line',
+          plugins: [thresholdBandsPlugin],
+          data: {
+            labels: timeline.map(point => point.label),
+            datasets: [{
+              label: 'Risk score',
+              data: timeline.map(point => point.score),
+              borderColor: '#003A70',
+              backgroundColor: 'transparent',
+              pointBackgroundColor: timeline.map(point => point.screeningHit ? '#D9534F' : '#003A70'),
+              pointRadius: timeline.map(point => point.screeningHit ? 5 : 3),
+              tension: 0.2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              thresholdBands: { enabled: true, scaleId: 'y', bands: RISK_THRESHOLD_BANDS }
+            },
+            onClick: function(_, elements) {
+              if (!elements.length) return;
+              const idx = elements[0].index;
+              const point = timeline[idx];
+              const factorLines = Object.keys(point.factors).map(key => key + ': ' + point.factors[key]).join(', ');
+              detail.innerHTML = '<strong>' + entity.name + '</strong> on ' + point.label + ': score <strong>' + point.score + '</strong> (' + getBucket(point.score) + ').' +
+                '<br>Factor breakdown: ' + factorLines +
+                '<br>Screening annotation: ' + (point.screeningHit ? 'Screening hit triggered at this point.' : 'No screening event at this timestamp.');
+            },
+            scales: {
+              y: {
+                min: 0,
+                max: 100,
+                grid: { color: CHART_DEFAULTS.gridColor },
+                ticks: { color: CHART_DEFAULTS.axisLabelColor },
+                title: { display: true, text: 'Risk score (thresholds shown)' }
+              },
+              x: { grid: { color: CHART_DEFAULTS.gridColor }, ticks: { color: CHART_DEFAULTS.axisLabelColor } }
+            }
+          }
+        });
+        const last = timeline[timeline.length - 1];
+        if (detail && last) {
+          detail.textContent = 'Latest point (' + last.label + '): score ' + last.score + '. Click any point for full factor and event detail.';
+        }
+      }
+
+      function updateFilterDropdownCounts(data) {
+        ['country', 'industry', 'tags'].forEach((key) => {
+          const container = document.getElementById('options-' + key);
+          if (!container) return;
+          const options = FILTER_OPTIONS[key];
+          const getCount = key === 'country' ? (value) => {
+            const row = data.byCountry.find(item => item.code === value);
+            return row ? row.critical + row.high + row.medium + row.low : 0;
+          } : key === 'industry' ? (value) => {
+            const row = data.byIndustry.find(item => item.industry === value);
+            return row ? row.critical + row.high + row.medium + row.low : 0;
+          } : (value) => {
+            const row = data.byTags.find(item => item.tag === value);
+            return row ? row.count : 0;
+          };
+          container.querySelectorAll('.filter-dropdown-option').forEach((label) => {
+            const cb = label.querySelector('input[type="checkbox"]');
+            if (!cb) return;
+            const option = options.find(item => item.value === cb.value);
+            const displayName = option ? option.label : cb.value;
+            const count = getCount(cb.value);
+            let textNode = Array.from(label.childNodes).find(node => node.nodeType === Node.TEXT_NODE);
+            if (textNode) textNode.textContent = ' ' + displayName + ' (' + count + ')';
+          });
+        });
+      }
+
+      function getMultiSelectValues(containerId) {
+        const container = document.getElementById(containerId);
+        if (!container) return [];
+        return Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map(cb => cb.value);
+      }
+
+      function updateMultiSelectTrigger(key, countId, allLabel, options) {
+        const values = getMultiSelectValues('options-' + key);
+        const trigger = document.querySelector('#dropdown-' + key + ' .filter-dropdown-trigger');
+        const labelEl = trigger ? trigger.querySelector('.trigger-label') : null;
+        const countEl = document.getElementById(countId);
+        if (labelEl) labelEl.textContent = values.length === 0 ? allLabel : (values.length === options.length ? 'All' : values.length + ' selected');
+        if (countEl) {
+          countEl.textContent = values.length;
+          countEl.style.display = values.length > 0 ? 'inline' : 'none';
+        }
+      }
+
+      function initFilterDropdowns() {
+        ['country', 'industry', 'tags'].forEach((key) => {
+          const options = FILTER_OPTIONS[key];
+          const sorted = options.slice().sort((a, b) => a.label.localeCompare(b.label));
+          const container = document.getElementById('options-' + key);
+          if (!container) return;
+          const allLabel = key === 'country' ? 'All countries' : key === 'industry' ? 'All industries' : 'All';
+          container.innerHTML = sorted.map(option => '<label class="filter-dropdown-option"><input type="checkbox" value="' + option.value + '"> ' + option.label + '</label>').join('');
+          const dropdown = document.getElementById('dropdown-' + key);
+          const trigger = dropdown.querySelector('.filter-dropdown-trigger');
+          const countId = key + '-count';
+          trigger.addEventListener('click', function(e) {
+            e.stopPropagation();
+            document.querySelectorAll('.filter-dropdown.open').forEach(d => { if (d !== dropdown) d.classList.remove('open'); });
+            dropdown.classList.toggle('open');
+            trigger.setAttribute('aria-expanded', dropdown.classList.contains('open'));
+          });
+          container.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+            cb.addEventListener('change', function() {
+              state[key] = getMultiSelectValues('options-' + key);
+              updateMultiSelectTrigger(key, countId, allLabel, options);
+              refresh();
+            });
+          });
+          dropdown.querySelectorAll('.filter-dropdown-actions button').forEach((btn) => {
+            btn.addEventListener('click', function() {
+              const checkboxes = container.querySelectorAll('input[type="checkbox"]');
+              checkboxes.forEach(cb => { cb.checked = this.dataset.action === 'select-all'; });
+              state[key] = getMultiSelectValues('options-' + key);
+              updateMultiSelectTrigger(key, countId, allLabel, options);
+              refresh();
+            });
+          });
+        });
+
+        document.getElementById('dropdown-risk-assessment').querySelector('.filter-dropdown-trigger').addEventListener('click', function(e) {
+          e.stopPropagation();
+          const dropdown = document.getElementById('dropdown-risk-assessment');
+          document.querySelectorAll('.filter-dropdown.open').forEach(d => d.classList.remove('open'));
+          dropdown.classList.toggle('open');
+          this.setAttribute('aria-expanded', dropdown.classList.contains('open'));
+        });
+        document.querySelectorAll('#dropdown-risk-assessment input[name="risk-assessment"]').forEach((radio) => {
+          radio.addEventListener('change', function() {
+            state.riskAssessment = this.value;
+            document.querySelector('#dropdown-risk-assessment .trigger-label').textContent = this.value === 'kyc' ? 'KYC' : 'Supplier';
+            document.getElementById('dropdown-risk-assessment').classList.remove('open');
+            refresh();
+          });
+        });
+
+        const riskLabels = { '': 'All risk levels', critical: 'Very high / Severe', high: 'High', medium: 'Medium', low: 'Low' };
+        document.getElementById('dropdown-risk').querySelector('.filter-dropdown-trigger').addEventListener('click', function(e) {
+          e.stopPropagation();
+          const dropdown = document.getElementById('dropdown-risk');
+          document.querySelectorAll('.filter-dropdown.open').forEach(d => d.classList.remove('open'));
+          dropdown.classList.toggle('open');
+          this.setAttribute('aria-expanded', dropdown.classList.contains('open'));
+        });
+        document.querySelectorAll('#dropdown-risk input[name="overall-risk"]').forEach((radio) => {
+          radio.addEventListener('change', function() {
+            state.risk = this.value;
+            document.querySelector('#dropdown-risk .trigger-label').textContent = riskLabels[this.value] || 'All risk levels';
+            document.getElementById('dropdown-risk').classList.remove('open');
+            refresh();
+          });
+        });
+
+        document.addEventListener('click', function() {
+          document.querySelectorAll('.filter-dropdown.open').forEach(dropdown => dropdown.classList.remove('open'));
+          document.querySelectorAll('.filter-dropdown-trigger').forEach(trigger => trigger.setAttribute('aria-expanded', 'false'));
+        });
+        document.querySelectorAll('.filter-dropdown-panel').forEach(panel => panel.addEventListener('click', e => e.stopPropagation()));
+      }
+
+      function initAdvancedControls() {
+        const timeframe = document.getElementById('global-timeframe');
+        const overridesOnly = document.getElementById('overrides-only');
+        const minImpact = document.getElementById('entity-min-impact');
+        const minScore = document.getElementById('entity-min-score');
+        const minLevel = document.getElementById('entity-min-level');
+        const entityBreakdownSelect = document.getElementById('entity-breakdown-select');
+        const historicalFactor = document.getElementById('historical-factor');
+        const historicalMode = document.getElementById('historical-mode');
+        const historicalEntities = document.getElementById('historical-entities');
+        const historicalSearch = document.getElementById('historical-entity-search');
+        const entityHistorySelect = document.getElementById('entity-history-select');
+        const snapshotDate = document.getElementById('snapshot-date');
+        const snapshotGenerate = document.getElementById('snapshot-generate');
+        const snapshotExport = document.getElementById('snapshot-export');
+
+        timeframe.addEventListener('change', function() { state.timeframe = this.value; refresh(); });
+        overridesOnly.addEventListener('change', function() { state.overridesOnly = this.checked; refresh(); });
+        minImpact.addEventListener('input', function() {
+          state.factorMinImpact = Number(this.value);
+          document.getElementById('min-impact-label').textContent = this.value + '%';
+          renderEntityBreakdown(cachedData || getFilteredData());
+        });
+        minScore.addEventListener('input', function() {
+          state.factorMinScore = Number(this.value);
+          document.getElementById('min-factor-score-label').textContent = this.value;
+          renderEntityBreakdown(cachedData || getFilteredData());
+        });
+        minLevel.addEventListener('change', function() {
+          state.factorMinLevel = this.value;
+          renderEntityBreakdown(cachedData || getFilteredData());
+        });
+        entityBreakdownSelect.addEventListener('change', function() { state.entityBreakdown = this.value; renderEntityBreakdown(cachedData || getFilteredData()); });
+        historicalFactor.addEventListener('change', function() { state.historicalFactor = this.value; renderRiskFactorTrend(cachedData || getFilteredData()); });
+        historicalMode.addEventListener('change', function() { state.historicalMode = this.value; renderRiskFactorTrend(cachedData || getFilteredData()); });
+        historicalEntities.addEventListener('change', function() {
+          state.historicalEntities = Array.from(this.selectedOptions).map(option => option.value);
+          renderRiskFactorTrend(cachedData || getFilteredData());
+        });
+        historicalSearch.addEventListener('input', function() {
+          const query = this.value.toLowerCase();
+          Array.from(historicalEntities.options).forEach((option) => {
+            option.hidden = query && option.value.toLowerCase().indexOf(query) === -1;
+          });
+        });
+        entityHistorySelect.addEventListener('change', function() { state.entityHistory = this.value; renderEntityHistory(cachedData || getFilteredData()); });
+        if (snapshotDate) snapshotDate.value = TIMELINE[TIMELINE.length - 1].date;
+        snapshotGenerate.addEventListener('click', function() { generateSnapshot(); });
+        snapshotExport.addEventListener('click', function() { exportSnapshotCsv(); });
+      }
+
+      function generateSnapshot() {
+        const data = cachedData || getFilteredData();
+        const snapshotDate = document.getElementById('snapshot-date').value;
+        const targetDate = snapshotDate || TIMELINE[TIMELINE.length - 1].date;
+        let chosenIndex = 0;
+        TIMELINE.forEach((point, idx) => {
+          if (point.date <= targetDate) chosenIndex = idx;
+        });
+        const activePoint = TIMELINE[chosenIndex];
+        const rows = data.entities.map((entity) => {
+          const historyPoint = entity.history[chosenIndex];
+          return {
+            entity: entity.name,
+            riskScore: historyPoint.score,
+            riskLevel: scoreToRiskLevel(historyPoint.score),
+            override: entity.override ? 'Yes' : 'No'
+          };
+        });
+        const summary = { critical: 0, high: 0, medium: 0, low: 0 };
+        rows.forEach((row) => { summary[row.riskLevel] += 1; });
+        latestSnapshot = { asOf: activePoint.date, label: activePoint.label, rows: rows, summary: summary };
+
+        const output = document.getElementById('snapshot-output');
+        output.innerHTML =
+          '<h3>Snapshot as-of ' + activePoint.label + ' (' + activePoint.date + ')</h3>' +
+          '<div>Risk level distribution: Very high / Severe ' + summary.critical + ', High ' + summary.high + ', Medium ' + summary.medium + ', Low ' + summary.low + '</div>' +
+          '<div class="hint-text" style="margin-top:6px;">Includes filters, thresholds, and permissions from current dashboard context.</div>' +
+          '<div style="margin-top:10px;">' + rows.slice(0, 4).map(r => r.entity + ' - ' + r.riskScore + ' (' + RISK_LABELS[r.riskLevel] + ')').join('<br>') + (rows.length > 4 ? '<br>...and ' + (rows.length - 4) + ' more entities.' : '') + '</div>';
+      }
+
+      function toCsv(rows) {
+        return rows.map((row) => row.map((cell) => {
+          const value = String(cell == null ? '' : cell);
+          if (value.indexOf(',') >= 0 || value.indexOf('"') >= 0 || value.indexOf('\n') >= 0) {
+            return '"' + value.replace(/"/g, '""') + '"';
+          }
+          return value;
+        }).join(',')).join('\n');
+      }
+
+      function downloadCsv(filename, rows) {
+        const csv = toCsv(rows);
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = filename;
+        link.click();
+        URL.revokeObjectURL(url);
+      }
+
+      function collectFilterMetadata() {
+        return {
+          timeframe: state.timeframe,
+          country: state.country.join('|') || 'All',
+          industry: state.industry.join('|') || 'All',
+          risk: state.risk || 'All',
+          tags: state.tags.join('|') || 'All',
+          overridesOnly: state.overridesOnly ? 'Yes' : 'No'
+        };
+      }
+
+      function getExportRows(target) {
+        const data = cachedData || getFilteredData();
+        if (target === 'riskDistribution') {
+          return RISK_LEVELS.map(level => [RISK_LABELS[level], data.byRisk[level] || 0]);
+        }
+        if (target === 'countryRiskTable') {
+          return data.byCountry.map(row => [row.country, row.critical, row.high, row.medium, row.low]);
+        }
+        if (target === 'riskFactorTrend') {
+          const factor = state.historicalFactor;
+          const selectedNames = state.historicalEntities.length ? state.historicalEntities : data.entities.map(entity => entity.name);
+          const selectedEntities = data.entities.filter(entity => selectedNames.includes(entity.name));
+          const timeline = getActiveTimeline();
+          return timeline.map((point) => {
+            const values = selectedEntities.map((entity) => {
+              const entry = entity.history.find(item => item.date === point.date);
+              return entry ? entry.factors[factor] : '';
+            });
+            return [point.label].concat(values);
+          });
+        }
+        if (target === 'portfolioHistory') {
+          const series = getPortfolioHistorySeries(data.entities);
+          return series.map(point => [point.label, point.average, point.highCount]);
+        }
+        if (target === 'entityHistory') {
+          const entity = getSelectedEntity(state.entityHistory, data.entities);
+          if (!entity) return [];
+          return getTimelineSlice(entity.history).map(point => [entity.name, point.label, point.score, point.screeningHit ? 'Yes' : 'No']);
+        }
+        if (target === 'snapshot') {
+          if (!latestSnapshot) generateSnapshot();
+          if (!latestSnapshot) return [];
+          return latestSnapshot.rows.map(row => [latestSnapshot.asOf, row.entity, row.riskScore, row.riskLevel, row.override]);
+        }
+        return [];
+      }
+
+      function getExportHeaders(target) {
+        if (target === 'riskDistribution') return ['Risk level', 'Count'];
+        if (target === 'countryRiskTable') return ['Country', 'Very high / Severe', 'High', 'Medium', 'Low'];
+        if (target === 'riskFactorTrend') {
+          const names = state.historicalEntities.length ? state.historicalEntities : (cachedData ? cachedData.entities.map(entity => entity.name) : ENTITIES.map(entity => entity.name));
+          return ['Timestamp'].concat(names);
+        }
+        if (target === 'portfolioHistory') return ['Timestamp', 'Average risk score', 'High-risk entities'];
+        if (target === 'entityHistory') return ['Entity', 'Timestamp', 'Risk score', 'Screening hit'];
+        if (target === 'snapshot') return ['Snapshot as-of', 'Entity', 'Risk score', 'Risk level', 'Override'];
+        return ['Value'];
+      }
+
+      function exportSnapshotCsv() {
+        if (!latestSnapshot) generateSnapshot();
+        if (!latestSnapshot) return;
+        const metadata = collectFilterMetadata();
+        const rows = [
+          ['Exported at', new Date().toISOString()],
+          ['Snapshot as-of', latestSnapshot.asOf],
+          ['Filters', JSON.stringify(metadata)],
+          []
+        ];
+        rows.push(['Entity', 'Risk score', 'Risk level', 'Override']);
+        latestSnapshot.rows.forEach(row => rows.push([row.entity, row.riskScore, row.riskLevel, row.override]));
+        downloadCsv('risk-snapshot-' + latestSnapshot.asOf + '.csv', rows);
+      }
+
+      const TEMPLATE_KEY = 'risk-export-templates-v1';
+
+      function readTemplates() {
+        try {
+          const raw = localStorage.getItem(TEMPLATE_KEY);
+          return raw ? JSON.parse(raw) : [];
+        } catch (_) {
+          return [];
+        }
+      }
+
+      function writeTemplates(templates) {
+        localStorage.setItem(TEMPLATE_KEY, JSON.stringify(templates));
+      }
+
+      function renderTemplateDropdown() {
+        const templates = readTemplates();
+        const select = document.getElementById('saved-templates');
+        if (!select) return;
+        if (!templates.length) {
+          select.innerHTML = '<option value="">No saved templates</option>';
+          return;
+        }
+        select.innerHTML = '<option value="">Select template</option>' + templates.map(template => '<option value="' + template.name + '">' + template.name + '</option>').join('');
+      }
+
+      function initExportCenter() {
+        renderTemplateDropdown();
+        document.getElementById('save-template').addEventListener('click', function() {
+          const templateName = document.getElementById('template-name').value.trim();
+          if (!templateName) {
+            document.getElementById('export-status').textContent = 'Provide a template name before saving.';
+            return;
+          }
+          const templates = readTemplates().filter(template => template.name !== templateName);
+          templates.push({
+            name: templateName,
+            target: document.getElementById('export-target').value,
+            format: document.getElementById('export-format').value,
+            schedule: document.getElementById('export-schedule').value,
+            timeframe: state.timeframe,
+            overridesOnly: state.overridesOnly
+          });
+          writeTemplates(templates);
+          renderTemplateDropdown();
+          document.getElementById('export-status').textContent = 'Saved template "' + templateName + '".';
+        });
+
+        document.getElementById('saved-templates').addEventListener('change', function() {
+          const selected = this.value;
+          if (!selected) return;
+          const template = readTemplates().find(item => item.name === selected);
+          if (!template) return;
+          document.getElementById('export-target').value = template.target;
+          document.getElementById('export-format').value = template.format;
+          document.getElementById('export-schedule').value = template.schedule;
+          state.timeframe = template.timeframe || state.timeframe;
+          state.overridesOnly = Boolean(template.overridesOnly);
+          document.getElementById('global-timeframe').value = state.timeframe;
+          document.getElementById('overrides-only').checked = state.overridesOnly;
+          refresh();
+          document.getElementById('export-status').textContent = 'Loaded template "' + selected + '".';
+        });
+
+        document.getElementById('run-export').addEventListener('click', function() {
+          const target = document.getElementById('export-target').value;
+          const format = document.getElementById('export-format').value;
+          const schedule = document.getElementById('export-schedule').value;
+          const metadata = collectFilterMetadata();
+          const rows = getExportRows(target);
+          const headers = getExportHeaders(target);
+          if (!rows.length) {
+            document.getElementById('export-status').textContent = 'No rows available for export in current filter state.';
+            return;
+          }
+          if (format === 'csv') {
+            const csvRows = [
+              ['Exported at', new Date().toISOString()],
+              ['Target', target],
+              ['Filters', JSON.stringify(metadata)],
+              ['Timeframe', state.timeframe],
+              ['Schedule', schedule],
+              []
+            ];
+            csvRows.push(headers);
+            rows.forEach(row => csvRows.push(row));
+            downloadCsv('risk-export-' + target + '.csv', csvRows);
+            document.getElementById('export-status').textContent = 'CSV export generated for "' + target + '".';
+          } else {
+            window.print();
+            document.getElementById('export-status').textContent = 'PDF export initiated via print dialog for "' + target + '".';
+          }
+        });
+      }
+
+      function refresh() {
+        const data = getFilteredData();
+        cachedData = data;
+        updateFilterDropdownCounts(data);
+        populateEntitySelectors(data.entities);
+        renderKPI(data);
+        renderSupplierGlobalCharts(data);
+        render2DTable(data);
+        renderRiskDrivers(data);
+        renderEntityBreakdown(data);
+        renderRiskFactorTrend(data);
+        renderPortfolioHistory(data);
+        renderEntityHistory(data);
+      }
+
+      initFilterDropdowns();
+      initAdvancedControls();
+      initExportCenter();
+
+      document.querySelectorAll('.widget-help-toggle').forEach((button) => {
+        button.addEventListener('click', function() {
+          const content = document.getElementById('help-' + this.dataset.widget);
+          const isOpen = content && !content.hidden;
+          if (content) content.hidden = isOpen;
+          this.setAttribute('aria-expanded', isOpen ? 'false' : 'true');
+        });
+      });
+
+      refresh();
+      generateSnapshot();
+    })();
+  </script>
+</body>
+</html>
